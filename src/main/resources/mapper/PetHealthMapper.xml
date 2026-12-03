@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhaolan202401150336.mapper.PetHealthMapper">
+
+    <resultMap id="HealthResultMap" type="PetHealth">
+        <id column="pet_id" property="petId"/>
+        <result column="vaccine_done" property="vaccineDone"/>
+        <result column="sterilized" property="sterilized"/>
+        <result column="health_note" property="healthNote"/>
+        <result column="check_date" property="checkDate"/>
+        <result column="pet_name" property="petName"/>
+        <result column="pet_breed" property="petBreed"/>
+    </resultMap>
+
+    <!-- 健康档案主键即 pet_id（与 pet 表构成严格一对一关系） -->
+    <insert id="insert" parameterType="PetHealth">
+        INSERT INTO pet_health (pet_id, vaccine_done, sterilized, health_note, check_date)
+        VALUES (#{petId}, #{vaccineDone}, #{sterilized}, #{healthNote}, #{checkDate})
+    </insert>
+
+    <delete id="deleteByPetId" parameterType="int">
+        DELETE FROM pet_health WHERE pet_id = #{petId}
+    </delete>
+
+    <update id="update" parameterType="PetHealth">
+        UPDATE pet_health
+        <set>
+            <if test="vaccineDone != null">vaccine_done = #{vaccineDone},</if>
+            <if test="sterilized != null">sterilized = #{sterilized},</if>
+            <if test="healthNote != null">health_note = #{healthNote},</if>
+            <if test="checkDate != null">check_date = #{checkDate},</if>
+        </set>
+        WHERE pet_id = #{petId}
+    </update>
+
+    <select id="selectByPetId" parameterType="int" resultMap="HealthResultMap">
+        SELECT h.pet_id, h.vaccine_done, h.sterilized, h.health_note, h.check_date,
+               p.name AS pet_name, p.breed AS pet_breed
+        FROM pet_health h
+                 LEFT JOIN pet p ON h.pet_id = p.id
+        WHERE h.pet_id = #{petId}
+    </select>
+
+    <select id="selectAll" resultMap="HealthResultMap">
+        SELECT h.pet_id, h.vaccine_done, h.sterilized, h.health_note, h.check_date,
+               p.name AS pet_name, p.breed AS pet_breed
+        FROM pet_health h
+                 LEFT JOIN pet p ON h.pet_id = p.id
+        ORDER BY h.pet_id
+    </select>
+
+</mapper>

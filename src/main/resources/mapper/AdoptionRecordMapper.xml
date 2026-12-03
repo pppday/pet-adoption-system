@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhaolan202401150336.mapper.AdoptionRecordMapper">
+
+    <resultMap id="RecordResultMap" type="AdoptionRecord">
+        <id column="id" property="id"/>
+        <result column="pet_id" property="petId"/>
+        <result column="adopter_id" property="adopterId"/>
+        <result column="adopt_date" property="adoptDate"/>
+        <result column="staff_name" property="staffName"/>
+        <result column="remark" property="remark"/>
+        <result column="pet_name" property="petName"/>
+        <result column="pet_breed" property="petBreed"/>
+        <result column="adopter_name" property="adopterName"/>
+        <result column="adopter_phone" property="adopterPhone"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="AdoptionRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO adoption_record (pet_id, adopter_id, adopt_date, staff_name, remark)
+        VALUES (#{petId}, #{adopterId}, #{adoptDate}, #{staffName}, #{remark})
+    </insert>
+
+    <delete id="deleteById" parameterType="int">
+        DELETE FROM adoption_record WHERE id = #{id}
+    </delete>
+
+    <update id="update" parameterType="AdoptionRecord">
+        UPDATE adoption_record
+        <set>
+            <if test="petId != null">pet_id = #{petId},</if>
+            <if test="adopterId != null">adopter_id = #{adopterId},</if>
+            <if test="adoptDate != null">adopt_date = #{adoptDate},</if>
+            <if test="staffName != null">staff_name = #{staffName},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" parameterType="int" resultMap="RecordResultMap">
+        SELECT r.id, r.pet_id, r.adopter_id, r.adopt_date, r.staff_name, r.remark,
+               p.name AS pet_name, p.breed AS pet_breed,
+               a.name AS adopter_name, a.phone AS adopter_phone
+        FROM adoption_record r
+                 LEFT JOIN pet p ON r.pet_id = p.id
+                 LEFT JOIN adopter a ON r.adopter_id = a.id
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="RecordResultMap">
+        SELECT r.id, r.pet_id, r.adopter_id, r.adopt_date, r.staff_name, r.remark,
+               p.name AS pet_name, p.breed AS pet_breed,
+               a.name AS adopter_name, a.phone AS adopter_phone
+        FROM adoption_record r
+                 LEFT JOIN pet p ON r.pet_id = p.id
+                 LEFT JOIN adopter a ON r.adopter_id = a.id
+        ORDER BY r.id DESC
+    </select>
+
+    <select id="selectByAdopterId" parameterType="int" resultMap="RecordResultMap">
+        SELECT r.id, r.pet_id, r.adopter_id, r.adopt_date, r.staff_name, r.remark,
+               p.name AS pet_name, p.breed AS pet_breed,
+               a.name AS adopter_name, a.phone AS adopter_phone
+        FROM adoption_record r
+                 LEFT JOIN pet p ON r.pet_id = p.id
+                 LEFT JOIN adopter a ON r.adopter_id = a.id
+        WHERE r.adopter_id = #{adopterId}
+        ORDER BY r.id DESC
+    </select>
+
+    <select id="selectByPetId" parameterType="int" resultMap="RecordResultMap">
+        SELECT r.id, r.pet_id, r.adopter_id, r.adopt_date, r.staff_name, r.remark,
+               p.name AS pet_name, p.breed AS pet_breed,
+               a.name AS adopter_name, a.phone AS adopter_phone
+        FROM adoption_record r
+                 LEFT JOIN pet p ON r.pet_id = p.id
+                 LEFT JOIN adopter a ON r.adopter_id = a.id
+        WHERE r.pet_id = #{petId}
+        ORDER BY r.id DESC
+    </select>
+
+    <select id="countByPetId" parameterType="int" resultType="int">
+        SELECT COUNT(*) FROM adoption_record WHERE pet_id = #{petId}
+    </select>
+
+    <select id="countByAdopterId" parameterType="int" resultType="int">
+        SELECT COUNT(*) FROM adoption_record WHERE adopter_id = #{adopterId}
+    </select>
+
+</mapper>
