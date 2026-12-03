@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xsi:schemaLocation="
+       http://www.springframework.org/schema/beans
+       http://www.springframework.org/schema/beans/spring-beans.xsd
+       http://www.springframework.org/schema/context
+       http://www.springframework.org/schema/context/spring-context.xsd
+       http://www.springframework.org/schema/mvc
+       http://www.springframework.org/schema/mvc/spring-mvc.xsd">
+
+    <!-- 1. 扫描 Spring MVC 控制器与 Web 配置组件 -->
+    <context:component-scan base-package="com.zhaolan202401150336.controller,com.zhaolan202401150336.config"/>
+
+    <!-- 2. 自定义类型转换器（支持前端字符串日期自动转为 java.util.Date） -->
+    <bean id="conversionService" class="org.springframework.context.support.ConversionServiceFactoryBean">
+        <property name="converters">
+            <set>
+                <bean class="com.zhaolan202401150336.config.DateConverter"/>
+            </set>
+        </property>
+    </bean>
+
+    <!-- 3. 开启 Spring MVC 注解驱动，并配置 UTF-8 与 Jackson JSON 消息转换器 -->
+    <mvc:annotation-driven conversion-service="conversionService">
+        <mvc:message-converters register-defaults="true">
+            <bean class="org.springframework.http.converter.StringHttpMessageConverter">
+                <constructor-arg value="UTF-8"/>
+            </bean>
+            <bean class="org.springframework.http.converter.json.MappingJackson2HttpMessageConverter">
+                <property name="objectMapper">
+                    <bean class="org.springframework.http.converter.json.Jackson2ObjectMapperFactoryBean">
+                        <property name="simpleDateFormat" value="yyyy-MM-dd"/>
+                        <property name="timeZone" value="Asia/Shanghai"/>
+                    </bean>
+                </property>
+            </bean>
+        </mvc:message-converters>
+    </mvc:annotation-driven>
+
+    <!-- 4. 放行静态资源（CSS、JS、图片等），避免被 DispatcherServlet 拦截 -->
+    <mvc:resources mapping="/static/**" location="/static/"/>
+    <mvc:default-servlet-handler/>
+
+    <!-- 5. 视图解析器：将逻辑视图名解析为 /WEB-INF/views/*.jsp -->
+    <bean id="viewResolver" class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+        <property name="prefix" value="/WEB-INF/views/"/>
+        <property name="suffix" value=".jsp"/>
+    </bean>
+
+    <!-- 6. 请求日志拦截器：记录接口请求路径与执行耗时 -->
+    <mvc:interceptors>
+        <mvc:interceptor>
+            <mvc:mapping path="/api/**"/>
+            <bean class="com.zhaolan202401150336.config.RequestLogInterceptor"/>
+        </mvc:interceptor>
+    </mvc:interceptors>
+
+</beans>

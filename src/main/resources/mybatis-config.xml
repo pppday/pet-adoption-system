@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+    <!-- MyBatis 核心全局设置 -->
+    <settings>
+        <!-- 开启下划线自动转驼峰命名映射，例如 category_id -> categoryId -->
+        <setting name="mapUnderscoreToCamelCase" value="true"/>
+        <!-- 输出 SQL 执行日志到 SLF4J/Logback -->
+        <setting name="logImpl" value="SLF4J"/>
+        <!-- 开启延迟加载支持 -->
+        <setting name="lazyLoadingEnabled" value="false"/>
+    </settings>
+
+    <!-- 实体类类型别名配置（与 Spring SqlSessionFactoryBean 配合生效） -->
+    <typeAliases>
+        <package name="com.zhaolan202401150336.entity"/>
+    </typeAliases>
+</configuration>
