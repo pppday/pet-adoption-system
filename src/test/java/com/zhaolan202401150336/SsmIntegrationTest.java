@@ -34,14 +34,18 @@ public class SsmIntegrationTest {
 
     @Test
     public void testFiveTablesCrudAndTransaction() {
+        System.out.println("========== [赵岚 202401150336] 5张表 CRUD 与声明式事务测试 ==========");
+
         // 1. 新增品类 -> 更新品类
         PetCategory cat = new PetCategory();
         cat.setName("测试爬宠类");
         cat.setDescription("JUnit 集成测试品类");
         PetCategory savedCat = categoryService.create(cat);
         Assert.assertNotNull(savedCat.getId());
+        System.out.println("[1-品类新增] 成功，生成主键 id=" + savedCat.getId() + ", name=" + savedCat.getName());
         savedCat.setDescription("更新后的品类描述");
         categoryService.update(savedCat);
+        System.out.println("[1-品类更新] 成功，description=" + categoryService.getById(savedCat.getId()).getDescription());
 
         // 2. 新增宠物 -> 条件查询 -> 更新宠物
         Pet pet = new Pet();
@@ -54,9 +58,11 @@ public class SsmIntegrationTest {
         pet.setIntakeDate(new Date());
         Pet savedPet = petService.create(pet);
         Assert.assertNotNull(savedPet.getId());
-        Assert.assertFalse(petService.search("测试小龟", savedCat.getId(), "待领养").isEmpty());
+        List<Pet> matched = petService.search("测试小龟", savedCat.getId(), "待领养");
+        Assert.assertFalse(matched.isEmpty());
+        System.out.println("[2-宠物新增与动态查询] 成功，petId=" + savedPet.getId() + ", 命中条数=" + matched.size());
 
-        // 3. 新增一对一健康档案 -> 更新健康档案
+        // 3. 新增一对一健康档案 -> 联查验证
         PetHealth health = new PetHealth();
         health.setPetId(savedPet.getId());
         health.setVaccineDone(1);
@@ -67,6 +73,7 @@ public class SsmIntegrationTest {
         Pet petWithHealth = petService.getPetWithHealth(savedPet.getId());
         Assert.assertNotNull(petWithHealth.getHealth());
         Assert.assertEquals("JUnit 体检正常", petWithHealth.getHealth().getHealthNote());
+        System.out.println("[3-健康档案新增] 成功，petId=" + savedPet.getId() + ", note=" + petWithHealth.getHealth().getHealthNote());
 
         // 4. 新增领养人
         Adopter adopter = new Adopter();
@@ -77,6 +84,7 @@ public class SsmIntegrationTest {
         adopter.setIdCard("430100200001010001");
         Adopter savedAdopter = adopterService.create(adopter);
         Assert.assertNotNull(savedAdopter.getId());
+        System.out.println("[4-领养人新增] 成功，adopterId=" + savedAdopter.getId() + ", name=" + savedAdopter.getName());
 
         // 5. 新增领养记录（验证声明式事务自动将宠物状态更新为“已领养”）
         AdoptionRecord rec = new AdoptionRecord();
@@ -87,36 +95,57 @@ public class SsmIntegrationTest {
         rec.setRemark("JUnit 事务联动测试");
         AdoptionRecord savedRec = recordService.create(rec);
         Assert.assertNotNull(savedRec.getId());
-        Assert.assertEquals("已领养", petService.getById(savedPet.getId()).getStatus());
+        String statusAfterAdopt = petService.getById(savedPet.getId()).getStatus();
+        Assert.assertEquals("已领养", statusAfterAdopt);
+        System.out.println("[5-领养记录与事务同步] recordId=" + savedRec.getId() + " -> 宠物状态自动同步为: " + statusAfterAdopt);
 
-        // 6. 按外键安全顺序清理演示数据（验证删除记录后宠物状态自动恢复为“待领养”）
+        // 6. 按外键安全顺序删除清理演示数据（验证删除记录后宠物状态自动恢复为“待领养”）
         recordService.delete(savedRec.getId());
-        Assert.assertEquals("待领养", petService.getById(savedPet.getId()).getStatus());
+        String statusAfterDelete = petService.getById(savedPet.getId()).getStatus();
+        Assert.assertEquals("待领养", statusAfterDelete);
+        System.out.println("[6-删除领养记录回滚状态] 宠物状态自动恢复为: " + statusAfterDelete);
+
         adopterService.delete(savedAdopter.getId());
-        petService.delete(savedPet.getId()); // 事务同步清理 pet_health
+        petService.delete(savedPet.getId());
         Assert.assertNull(healthService.getByPetId(savedPet.getId()));
         categoryService.delete(savedCat.getId());
+        System.out.println("[7-清理测试数据] 5张表测试数据全部删除验证通过！");
     }
 
     @Test
     public void testThreeAssociationQueries() {
-        // 一对多：pet_category -> pet
+        System.out.println("========== [赵岚 202401150336] MyBatis 三种多表关联查询测试 ==========");
+
+        // 1. 一对多：pet_category -> pet
         List<PetCategory> categories = categoryService.listAllWithPets();
         Assert.assertFalse(categories.isEmpty());
         PetCategory dogCategory = categoryService.getCategoryWithPets(1);
         Assert.assertNotNull(dogCategory);
         Assert.assertNotNull(dogCategory.getPets());
         Assert.assertFalse(dogCategory.getPets().isEmpty());
+        System.out.println("[一对多 pet_category -> pet] 品类=" + dogCategory.getName()
+                + "，下属宠物数=" + dogCategory.getPets().size());
+        for (Pet p : dogCategory.getPets()) {
+            System.out.println("    └─ #" + p.getId() + " " + p.getName() + " (" + p.getBreed() + ", " + p.getStatus() + ")");
+        }
 
-        // 一对一：pet -> pet_health
+        // 2. 一对一：pet -> pet_health
         Pet petWithHealth = petService.getPetWithHealth(1);
         Assert.assertNotNull(petWithHealth);
         Assert.assertNotNull(petWithHealth.getHealth());
+        System.out.println("[一对一 pet -> pet_health] 宠物=" + petWithHealth.getName()
+                + " -> 疫苗=" + (petWithHealth.getHealth().getVaccineDone() == 1 ? "已完成" : "未完成")
+                + "，备注=" + petWithHealth.getHealth().getHealthNote());
 
-        // 多对多：adopter <-> pet (via adoption_record)
+        // 3. 多对多：adopter <-> pet (via adoption_record)
         Adopter adopterWithPets = adopterService.getAdopterWithPets(1);
         Assert.assertNotNull(adopterWithPets);
         Assert.assertNotNull(adopterWithPets.getPets());
         Assert.assertFalse(adopterWithPets.getPets().isEmpty());
+        System.out.println("[多对多 adopter <-> pet] 领养人=" + adopterWithPets.getName()
+                + "，经 adoption_record 关联领养宠物数=" + adopterWithPets.getPets().size());
+        for (Pet p : adopterWithPets.getPets()) {
+            System.out.println("    └─ #" + p.getId() + " " + p.getName() + " (" + p.getBreed() + ")");
+        }
     }
 }
